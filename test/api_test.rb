@@ -57,8 +57,8 @@ class ApiTest < Minitest::Test
     skip_because("#{route} answers not_implemented on this branch")
   end
 
-  def client(key = KEY, max_retries: 0)
-    multifactor = Multifactor::Client.new(api_key: key, base_url: URL, max_retries: max_retries)
+  def client(key = KEY, max_retries: 0, base_url: URL)
+    multifactor = Multifactor::Client.new(api_key: key, base_url: base_url, max_retries: max_retries)
     multifactor.api.on_request = ->(method, path, headers, body) { @sent << [method, path, headers, body] }
     multifactor
   end
@@ -133,6 +133,14 @@ class ApiTest < Minitest::Test
     half = -> { Multifactor::Crypto.to_base64url(SecureRandom.random_bytes(32)) }
     error = assert_raises(Multifactor::Error) { client("mf_#{Multifactor::Crypto.random_base32(12)}.#{half.call}.#{half.call}").services.list }
     assert_equal [401, "unauthorized"], [error.status, error.code]
+  end
+
+  def test_a_call_that_cloudflare_refuses_for_its_ip_address_is_rate_limited_too
+    need("MULTIFACTOR_TEST_LIMITED_URL")
+    error = assert_raises(Multifactor::Error) { client(base_url: ENV.fetch("MULTIFACTOR_TEST_LIMITED_URL")).services.list }
+    assert_equal [429, "rate_limited"], [error.status, error.code]
+    assert_equal "#{ERRORS_PAGE}#rate_limited", error.docs_url
+    assert_equal 60, error.retry_after
   end
 
   def test_a_portal_is_made_with_its_halves_by_the_sdk_alone

@@ -223,7 +223,12 @@ module Multifactor
         inner = inner.merge("docs_url" => "#{ERRORS_PAGE}##{inner["code"]}") unless inner["docs_url"].is_a?(String)
         return Error.new(status, inner, wait)
       end
-      Error.new(status, { "code" => "http_#{status}", "message" => "The API answered #{status} without an error of its own.", "docs_url" => ERRORS_PAGE }, wait)
+      # One IP address that calls too often is refused before the API, which can
+      # then add no code.
+      limited = status == 429
+      code = limited ? "rate_limited" : "http_#{status}"
+      docs_url = limited ? "#{ERRORS_PAGE}##{code}" : ERRORS_PAGE
+      Error.new(status, { "code" => code, "message" => "The API answered #{status} without an error of its own.", "docs_url" => docs_url }, wait)
     end
 
     def retry_wait(error, safe, attempt)
