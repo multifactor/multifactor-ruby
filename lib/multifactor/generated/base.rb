@@ -4,7 +4,7 @@
 
 module Multifactor
   # The one version of all eight SDKs (sdks/VERSION).
-  VERSION = "1.0.2"
+  VERSION = "1.0.3"
 
   # Every call of the API, by resource. `Multifactor::Client` adds what the
   # SDK does by itself.
